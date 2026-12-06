@@ -4,21 +4,8 @@
 #include <vector>
 #include <cstddef>
 #include <sstream>
+#include <stdexcept>
 
-// Função auxiliar para trim (usada para distinguir nome vazio)
-static std::string trim_str(const std::string& s) {
-    if (s.empty()) return s;
-    size_t inicio = 0;
-    size_t fim = s.size();
-    while (inicio < fim && (s[inicio] == ' ' || s[inicio] == '\t' || s[inicio] == '\r' || s[inicio] == '\n')) {
-        ++inicio;
-    }
-    while (fim > inicio && (s[fim - 1] == ' ' || s[fim - 1] == '\t' || s[fim - 1] == '\r' || s[fim - 1] == '\n')) {
-        --fim;
-    }
-    if (inicio >= fim) return std::string();
-    return s.substr(inicio, fim - inicio);
-}
 
 namespace interface {
 
@@ -138,19 +125,14 @@ void executar(Campeonato& camp) {
             std::cout << "Nome do time: ";
             std::cout.flush();
             std::getline(std::cin, nome);
-            // Tenta cadastrar
-            bool ok = camp.cadastrarTime(nome);
-            if (ok) {
-                std::cout << "OK: Time cadastrado com sucesso!" << std::endl;
-            } else {
-                // Diferencia vazio vs duplicado
-                std::string nomeTrim = trim_str(nome);
-                if (nomeTrim.empty()) {
-                    std::cout << "AVISO: Nome do time invalido." << std::endl;
-                } else {
-                    std::cout << "AVISO: Time ja esta cadastrado." << std::endl;
-                }
-            }
+       try {
+            camp.cadastrarTime(nome);
+            std::cout << "OK: Time cadastrado com sucesso!" << std::endl;
+	} catch (const std::invalid_argument& e) {
+           std::cout << "ERRO: " << e.what() << std::endl;
+	} catch (const std::runtime_error& e) {
+           std::cout << "AVISO: " << e.what() << std::endl;
+        }
             std::cout << std::endl;
             
         } else if (opcao == 2) {

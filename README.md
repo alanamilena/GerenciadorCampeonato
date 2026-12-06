@@ -41,6 +41,16 @@ g++ -std=c++11 -Wall -Wextra testes/testes_time_partida.cpp src/Time.cpp src/Par
 ./testes_time_partida
 ```
 
+
+### Testes da classe Campeonato
+
+Para compilar e executar os testes da classe Campeonato:
+
+```bash
+g++ -std=c++11 -Wall -Wextra testes/testes_campeonato.cpp src/Campeonato.cpp src/Time.cpp src/Partida.cpp -Iinclude -o testes_campeonato
+./testes_campeonato
+```
+
 O programa imprime `[OK]` em cada teste que passa e encerra com código
 de saída 0 quando não há falhas (`Falhas: 0`).
 

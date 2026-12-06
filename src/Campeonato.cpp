@@ -1,6 +1,7 @@
 #include "Campeonato.hpp"
 #include <algorithm>
 #include <cstddef>
+#include <stdexcept>
 
 // Função auxiliar para cortar espaços das pontas
 static std::string trim(const std::string& s) {
@@ -19,19 +20,24 @@ static std::string trim(const std::string& s) {
     return s.substr(inicio, fim - inicio);
 }
 
-bool Campeonato::cadastrarTime(const std::string& nome) {
+void Campeonato::cadastrarTime(const std::string& nome) {
     std::string nomeCortado = trim(nome);
+
     if (nomeCortado.empty()) {
-        return false; // nome inválido (vazio após trim)
+        throw std::invalid_argument("Nome do time invalido.");
     }
-    // Verifica duplicado
+
+    if (nomeCortado.find(';') != std::string::npos) {
+        throw std::invalid_argument("Nome do time nao pode conter ponto e virgula.");
+    }
+
     std::map<std::string, Time>::iterator it = times.find(nomeCortado);
+
     if (it != times.end()) {
-        return false; // já cadastrado
+        throw std::runtime_error("Time ja esta cadastrado.");
     }
-    // Insere: chave = nome cortado, valor = Time(nome cortado)
+
     times.insert(std::make_pair(nomeCortado, Time(nomeCortado)));
-    return true;
 }
 
 std::vector<std::string> Campeonato::listarTimes() const {

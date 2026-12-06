@@ -25,8 +25,10 @@ public:
     Campeonato() {}
     ~Campeonato() {}
     
-    // Cadastra time: corta espaços das pontas. Retorna true se cadastrou, false se já existe ou nome vazio.
-    bool cadastrarTime(const std::string& nome);
+    // Cadastra time: corta espaços das pontas e insere no campeonato.
+    // Lança std::invalid_argument se o nome for vazio ou contiver ';'.
+    // Lança std::runtime_error se já existir um time com esse nome.
+    void cadastrarTime(const std::string& nome);
     
     // Retorna lista com nomes dos times em ordem alfabética (vêm do map)
     std::vector<std::string> listarTimes() const;
