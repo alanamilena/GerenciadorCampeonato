@@ -1,4 +1,5 @@
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <stdexcept>
@@ -52,6 +53,51 @@ int tentarCadastrar(Campeonato& camp, const std::string& nome, std::string& mens
     } catch (...) {
         return OUTRA;
     }
+}
+
+// Tenta registrar a partida e informa qual exceção (se alguma) foi lançada.
+int tentarRegistrar(Campeonato& camp, const std::string& casa, const std::string& visitante,
+                    int golsCasa, int golsVisitante,
+                    int amarelosCasa, int vermelhosCasa,
+                    int amarelosVisitante, int vermelhosVisitante,
+                    std::string& mensagem) {
+    mensagem = "";
+    try {
+        camp.registrarPartida(casa, visitante, golsCasa, golsVisitante,
+                              amarelosCasa, vermelhosCasa,
+                              amarelosVisitante, vermelhosVisitante);
+        return NENHUMA;
+    } catch (const std::invalid_argument& e) {
+        mensagem = e.what();
+        return INVALID_ARGUMENT;
+    } catch (const std::runtime_error& e) {
+        mensagem = e.what();
+        return RUNTIME_ERROR;
+    } catch (...) {
+        return OUTRA;
+    }
+}
+
+// Junta as estatísticas de um time em um texto: pontos/J/GM/GS/SG/CA/CV.
+// Serve para comparar o time antes e depois de uma operação.
+std::string resumoDoTime(const Campeonato& camp, const std::string& nome) {
+    Time t("");
+    if (!camp.buscarTime(nome, t)) {
+        return "time nao encontrado";
+    }
+    std::ostringstream saida;
+    saida << t.pontos() << "/" << t.partidasJogadas() << "/"
+          << t.golsMarcados() << "/" << t.golsSofridos() << "/"
+          << t.saldo() << "/" << t.amarelos() << "/" << t.vermelhos();
+    return saida.str();
+}
+
+// Cria um campeonato com os times Flamengo e Vasco, ainda sem partidas.
+Campeonato criarCampeonatoComDoisTimes() {
+    Campeonato camp;
+    camp.cadastrarTime("Flamengo");
+    camp.cadastrarTime("Vasco");
+    return camp;
 }
 
 void testarCadastroValido() {
@@ -155,8 +201,152 @@ void testarErroNaoAlteraOsTimes() {
     verificarTexto("segundo da lista", "Bravo", lista[1]);
 }
 
+void testarPartidaVitoria() {
+    std::cout << "Teste 8: partida valida (vitoria) atualiza os dois times" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+    verificar("partida valida nao lanca excecao", NENHUMA,
+              tentarRegistrar(camp, "Flamengo", "Vasco", 2, 1, 1, 0, 2, 1, msg));
+
+    // formato: pontos/J/GM/GS/SG/CA/CV
+    verificarTexto("Flamengo (venceu 2x1)", "3/1/2/1/1/1/0", resumoDoTime(camp, "Flamengo"));
+    verificarTexto("Vasco (perdeu 1x2)", "0/1/1/2/-1/2/1", resumoDoTime(camp, "Vasco"));
+}
+
+void testarPartidaEmpate() {
+    std::cout << "Teste 9: empate vale 1 ponto para cada time" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+    verificar("empate 1x1 nao lanca excecao", NENHUMA,
+              tentarRegistrar(camp, "Flamengo", "Vasco", 1, 1, 0, 0, 0, 0, msg));
+
+    verificarTexto("Flamengo", "1/1/1/1/0/0/0", resumoDoTime(camp, "Flamengo"));
+    verificarTexto("Vasco", "1/1/1/1/0/0/0", resumoDoTime(camp, "Vasco"));
+}
+
+void testarValoresNegativos() {
+    std::cout << "Teste 10: valor negativo lanca invalid_argument e nada muda" << std::endl;
+
+    const char* nomes[6] = {"gols da casa", "gols do visitante",
+                            "amarelos da casa", "vermelhos da casa",
+                            "amarelos do visitante", "vermelhos do visitante"};
+
+    for (int i = 0; i < 6; ++i) {
+        Campeonato camp = criarCampeonatoComDoisTimes();
+        std::string msg;
+        int valores[6] = {1, 0, 0, 0, 0, 0};
+        valores[i] = -1; // só o campo i fica negativo
+
+        std::string flaAntes = resumoDoTime(camp, "Flamengo");
+        std::string vasAntes = resumoDoTime(camp, "Vasco");
+
+        std::string descricao = std::string("negativo em ") + nomes[i];
+        verificar(descricao, INVALID_ARGUMENT,
+                  tentarRegistrar(camp, "Flamengo", "Vasco",
+                                  valores[0], valores[1], valores[2],
+                                  valores[3], valores[4], valores[5], msg));
+        verificarTexto("mensagem do negativo", "Gols e cartoes nao podem ser negativos.", msg);
+        verificarTexto("Flamengo nao mudou", flaAntes, resumoDoTime(camp, "Flamengo"));
+        verificarTexto("Vasco nao mudou", vasAntes, resumoDoTime(camp, "Vasco"));
+    }
+}
+
+void testarMesmoTime() {
+    std::cout << "Teste 11: mesmo time nos dois lados lanca invalid_argument" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+    std::string flaAntes = resumoDoTime(camp, "Flamengo");
+
+    verificar("Flamengo x Flamengo", INVALID_ARGUMENT,
+              tentarRegistrar(camp, "Flamengo", "Flamengo", 1, 0, 0, 0, 0, 0, msg));
+    verificarTexto("mensagem do mesmo time", "Uma partida nao pode ser entre o mesmo time.", msg);
+
+    // os espaços das pontas são cortados antes de comparar
+    verificar("'  Flamengo ' x 'Flamengo' tambem e o mesmo time", INVALID_ARGUMENT,
+              tentarRegistrar(camp, "  Flamengo ", "Flamengo", 1, 0, 0, 0, 0, 0, msg));
+
+    verificarTexto("Flamengo nao mudou", flaAntes, resumoDoTime(camp, "Flamengo"));
+}
+
+void testarTimeInexistente() {
+    std::cout << "Teste 12: time nao cadastrado lanca runtime_error e nada muda" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+    std::string flaAntes = resumoDoTime(camp, "Flamengo");
+    std::string vasAntes = resumoDoTime(camp, "Vasco");
+
+    verificar("casa inexistente", RUNTIME_ERROR,
+              tentarRegistrar(camp, "Corinthians", "Vasco", 1, 0, 0, 0, 0, 0, msg));
+    verificarTexto("mensagem da casa inexistente", "Time nao encontrado.", msg);
+
+    verificar("visitante inexistente", RUNTIME_ERROR,
+              tentarRegistrar(camp, "Flamengo", "Corinthians", 1, 0, 0, 0, 0, 0, msg));
+    verificarTexto("mensagem do visitante inexistente", "Time nao encontrado.", msg);
+
+    verificar("os dois inexistentes", RUNTIME_ERROR,
+              tentarRegistrar(camp, "Santos", "Corinthians", 1, 0, 0, 0, 0, 0, msg));
+
+    // o time que existe nao pode ter sido alterado pela metade
+    verificarTexto("Flamengo nao mudou", flaAntes, resumoDoTime(camp, "Flamengo"));
+    verificarTexto("Vasco nao mudou", vasAntes, resumoDoTime(camp, "Vasco"));
+}
+
+void testarEspacosNosNomesDaPartida() {
+    std::cout << "Teste 13: espacos nas pontas dos nomes sao cortados" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+    verificar("'  Flamengo  ' x ' Vasco' funciona", NENHUMA,
+              tentarRegistrar(camp, "  Flamengo  ", " Vasco", 3, 0, 0, 0, 0, 0, msg));
+    verificarTexto("Flamengo recebeu a partida", "3/1/3/0/3/0/0", resumoDoTime(camp, "Flamengo"));
+}
+
+void testarOrdemDasVerificacoes() {
+    std::cout << "Teste 14: ordem das verificacoes quando ha dois problemas" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+
+    // negativo vem primeiro: mesmo com time inexistente, sai invalid_argument
+    verificar("negativo + time inexistente", INVALID_ARGUMENT,
+              tentarRegistrar(camp, "Fantasma", "Vasco", -1, 0, 0, 0, 0, 0, msg));
+    verificarTexto("mensagem e a do negativo", "Gols e cartoes nao podem ser negativos.", msg);
+
+    // existência vem antes de 'mesmo time': Fantasma x Fantasma nao esta cadastrado
+    verificar("mesmo time nao cadastrado", RUNTIME_ERROR,
+              tentarRegistrar(camp, "Fantasma", "Fantasma", 1, 0, 0, 0, 0, 0, msg));
+    verificarTexto("mensagem e a de time nao encontrado", "Time nao encontrado.", msg);
+}
+
+void testarAcumuloDepoisDeFalhas() {
+    std::cout << "Teste 15: so as partidas validas contam" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+
+    tentarRegistrar(camp, "Flamengo", "Vasco", 2, 0, 0, 0, 0, 0, msg);        // valida
+    tentarRegistrar(camp, "Flamengo", "Vasco", -5, 0, 0, 0, 0, 0, msg);       // falha
+    tentarRegistrar(camp, "Flamengo", "Flamengo", 1, 0, 0, 0, 0, 0, msg);     // falha
+    tentarRegistrar(camp, "Flamengo", "Santos", 1, 0, 0, 0, 0, 0, msg);       // falha
+    verificar("partida valida depois das falhas", NENHUMA,
+              tentarRegistrar(camp, "Vasco", "Flamengo", 1, 1, 0, 0, 0, 0, msg)); // valida
+
+    // Flamengo: venceu 2x0 e empatou 1x1 = 4 pontos em 2 jogos
+    verificarTexto("Flamengo acumulou 2 partidas", "4/2/3/1/2/0/0", resumoDoTime(camp, "Flamengo"));
+    // Vasco: perdeu 0x2 e empatou 1x1 = 1 ponto em 2 jogos
+    verificarTexto("Vasco acumulou 2 partidas", "1/2/1/3/-2/0/0", resumoDoTime(camp, "Vasco"));
+
+    std::vector<Time> tabela = camp.classificacao();
+    verificarTexto("lider da classificacao", "Flamengo", tabela[0].nome());
+    verificarTexto("segundo da classificacao", "Vasco", tabela[1].nome());
+}
+
 int main() {
-    std::cout << "=== Testes da classe Campeonato (cadastrarTime) ===" << std::endl << std::endl;
+    std::cout << "=== Testes da classe Campeonato ===" << std::endl << std::endl;
 
     testarCadastroValido();
     std::cout << std::endl;
@@ -171,6 +361,22 @@ int main() {
     testarMaiusculasEMinusculas();
     std::cout << std::endl;
     testarErroNaoAlteraOsTimes();
+    std::cout << std::endl;
+    testarPartidaVitoria();
+    std::cout << std::endl;
+    testarPartidaEmpate();
+    std::cout << std::endl;
+    testarValoresNegativos();
+    std::cout << std::endl;
+    testarMesmoTime();
+    std::cout << std::endl;
+    testarTimeInexistente();
+    std::cout << std::endl;
+    testarEspacosNosNomesDaPartida();
+    std::cout << std::endl;
+    testarOrdemDasVerificacoes();
+    std::cout << std::endl;
+    testarAcumuloDepoisDeFalhas();
 
     std::cout << std::endl << "Falhas: " << falhas << std::endl;
     return falhas == 0 ? 0 : 1;

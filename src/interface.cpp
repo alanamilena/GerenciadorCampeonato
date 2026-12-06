@@ -6,7 +6,6 @@
 #include <sstream>
 #include <stdexcept>
 
-
 namespace interface {
 
 // Lê todos os dados de uma partida e tenta registrá-la no Campeonato.
@@ -51,19 +50,17 @@ static void registrarPartidaMenu(Campeonato& camp) {
         return;
     }
 
-    int resultado = camp.registrarPartida(casa, visitante,
-                                          valores[0], valores[1],
-                                          valores[2], valores[3],
-                                          valores[4], valores[5]);
-
-    if (resultado == Campeonato::PARTIDA_OK) {
+    // Tenta registrar. Se a classe lançar exceção, o catch mostra a mensagem.
+    try {
+        camp.registrarPartida(casa, visitante,
+                              valores[0], valores[1],
+                              valores[2], valores[3],
+                              valores[4], valores[5]);
         std::cout << "OK: Partida registrada com sucesso!" << std::endl;
-    } else if (resultado == Campeonato::TIME_NAO_ENCONTRADO) {
-        std::cout << "AVISO: Time nao encontrado. A partida foi cancelada." << std::endl;
-    } else if (resultado == Campeonato::MESMO_TIME) {
-        std::cout << "AVISO: Uma partida nao pode ser entre o mesmo time." << std::endl;
-    } else {
-        std::cout << "ERRO: Gols e cartoes nao podem ser negativos. A partida foi cancelada." << std::endl;
+    } catch (const std::invalid_argument& e) {
+        std::cout << "ERRO: " << e.what() << " A partida foi cancelada." << std::endl;
+    } catch (const std::runtime_error& e) {
+        std::cout << "AVISO: " << e.what() << " A partida foi cancelada." << std::endl;
     }
     std::cout << std::endl;
 }
@@ -125,14 +122,15 @@ void executar(Campeonato& camp) {
             std::cout << "Nome do time: ";
             std::cout.flush();
             std::getline(std::cin, nome);
-       try {
-            camp.cadastrarTime(nome);
-            std::cout << "OK: Time cadastrado com sucesso!" << std::endl;
-	} catch (const std::invalid_argument& e) {
-           std::cout << "ERRO: " << e.what() << std::endl;
-	} catch (const std::runtime_error& e) {
-           std::cout << "AVISO: " << e.what() << std::endl;
-        }
+            // Tenta cadastrar. Se a classe lançar exceção, o catch mostra a mensagem.
+            try {
+                camp.cadastrarTime(nome);
+                std::cout << "OK: Time cadastrado com sucesso!" << std::endl;
+            } catch (const std::invalid_argument& e) {
+                std::cout << "ERRO: " << e.what() << std::endl;
+            } catch (const std::runtime_error& e) {
+                std::cout << "AVISO: " << e.what() << std::endl;
+            }
             std::cout << std::endl;
             
         } else if (opcao == 2) {

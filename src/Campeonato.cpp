@@ -22,21 +22,21 @@ static std::string trim(const std::string& s) {
 
 void Campeonato::cadastrarTime(const std::string& nome) {
     std::string nomeCortado = trim(nome);
-
     if (nomeCortado.empty()) {
+        // nome errado por si só: invalid_argument
         throw std::invalid_argument("Nome do time invalido.");
     }
-
     if (nomeCortado.find(';') != std::string::npos) {
+        // o ';' separa os campos do arquivo de dados (Unidade 3)
         throw std::invalid_argument("Nome do time nao pode conter ponto e virgula.");
     }
-
+    // Verifica duplicado
     std::map<std::string, Time>::iterator it = times.find(nomeCortado);
-
     if (it != times.end()) {
+        // nome válido, mas conflita com o estado atual: runtime_error
         throw std::runtime_error("Time ja esta cadastrado.");
     }
-
+    // Insere: chave = nome cortado, valor = Time(nome cortado)
     times.insert(std::make_pair(nomeCortado, Time(nomeCortado)));
 }
 
@@ -50,15 +50,15 @@ std::vector<std::string> Campeonato::listarTimes() const {
     return lista;
 }
 
-int Campeonato::registrarPartida(const std::string& casa, const std::string& visitante,
-                                 int golsCasa, int golsVisitante,
-                                 int amarelosCasa, int vermelhosCasa,
-                                 int amarelosVisitante, int vermelhosVisitante) {
+void Campeonato::registrarPartida(const std::string& casa, const std::string& visitante,
+                                  int golsCasa, int golsVisitante,
+                                  int amarelosCasa, int vermelhosCasa,
+                                  int amarelosVisitante, int vermelhosVisitante) {
     // 1) Valida os dados numéricos: nada de gols ou cartões negativos.
     if (golsCasa < 0 || golsVisitante < 0 ||
         amarelosCasa < 0 || vermelhosCasa < 0 ||
         amarelosVisitante < 0 || vermelhosVisitante < 0) {
-        return DADOS_INVALIDOS;
+        throw std::invalid_argument("Gols e cartoes nao podem ser negativos.");
     }
 
     // 2) Corta os espaços das pontas dos nomes, como no cadastro.
@@ -69,12 +69,13 @@ int Campeonato::registrarPartida(const std::string& casa, const std::string& vis
     std::map<std::string, Time>::iterator itCasa = times.find(casaCortada);
     std::map<std::string, Time>::iterator itVisitante = times.find(visitanteCortado);
     if (itCasa == times.end() || itVisitante == times.end()) {
-        return TIME_NAO_ENCONTRADO;
+        // depende do estado do campeonato (quem está cadastrado): runtime_error
+        throw std::runtime_error("Time nao encontrado.");
     }
 
     // 4) Um time não pode jogar contra ele mesmo.
     if (casaCortada == visitanteCortado) {
-        return MESMO_TIME;
+        throw std::invalid_argument("Uma partida nao pode ser entre o mesmo time.");
     }
 
     // Só chega aqui se todas as validações passaram: agora sim altera as estatísticas.
@@ -87,8 +88,6 @@ int Campeonato::registrarPartida(const std::string& casa, const std::string& vis
                                golsCasa, golsVisitante,
                                amarelosCasa, vermelhosCasa,
                                amarelosVisitante, vermelhosVisitante));
-
-    return PARTIDA_OK;
 }
 
 bool Campeonato::vazio() const {

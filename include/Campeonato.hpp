@@ -14,14 +14,6 @@ private:
     std::list<Partida> partidas;
     
 public:
-    // Códigos de retorno de registrarPartida (documentam o resultado da operação)
-    enum ResultadoPartida {
-        PARTIDA_OK = 0,           // partida registrada e estatísticas dos times atualizadas
-        TIME_NAO_ENCONTRADO = 1,  // um ou os dois times não estão cadastrados
-        MESMO_TIME = 2,           // os dois nomes se referem ao mesmo time
-        DADOS_INVALIDOS = 3       // algum gol ou cartão é negativo
-    };
-
     Campeonato() {}
     ~Campeonato() {}
     
@@ -33,12 +25,15 @@ public:
     // Retorna lista com nomes dos times em ordem alfabética (vêm do map)
     std::vector<std::string> listarTimes() const;
     
-    // Registra uma partida. Valida todos os dados antes de alterar qualquer estatística.
-    // Devolve um dos códigos do enum ResultadoPartida.
-    int registrarPartida(const std::string& casa, const std::string& visitante,
-                         int golsCasa, int golsVisitante,
-                         int amarelosCasa, int vermelhosCasa,
-                         int amarelosVisitante, int vermelhosVisitante);
+    // Registra uma partida. Valida todos os dados antes de alterar qualquer estatística:
+    // se lançar exceção, nenhum time foi alterado e a partida não entra no histórico.
+    // Lança std::invalid_argument se algum gol ou cartão for negativo
+    // ou se os dois nomes se referirem ao mesmo time.
+    // Lança std::runtime_error se um dos times não estiver cadastrado.
+    void registrarPartida(const std::string& casa, const std::string& visitante,
+                          int golsCasa, int golsVisitante,
+                          int amarelosCasa, int vermelhosCasa,
+                          int amarelosVisitante, int vermelhosVisitante);
     
     // Busca um time pelo nome (corta espaços das pontas). Se existir, copia para saida e retorna true.
     bool buscarTime(const std::string& nome, Time& saida) const;
