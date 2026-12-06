@@ -54,6 +54,16 @@ g++ -std=c++11 -Wall -Wextra testes/testes_campeonato.cpp src/Campeonato.cpp src
 O programa imprime `[OK]` em cada teste que passa e encerra com código
 de saída 0 quando não há falhas (`Falhas: 0`).
 
+### Testes da classe ArquivoCampeonato
+
+Para compilar e executar os testes da classe ArquivoCampeonato:
+
+```bash
+g++ -std=c++11 -Wall -Wextra testes/testes_arquivo.cpp src/ArquivoCampeonato.cpp src/Campeonato.cpp src/Time.cpp src/Partida.cpp -Iinclude -o testes_arquivo
+./testes_arquivo
+```
+Esses testes criam e apagam um arquivo temporário na pasta onde são executados.
+
 ## Onde uso a STL
 
 | Onde             | O quê               | Por quê |

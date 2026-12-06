@@ -24,6 +24,9 @@ public:
     
     // Retorna lista com nomes dos times em ordem alfabética (vêm do map)
     std::vector<std::string> listarTimes() const;
+
+    // Retorna uma cópia do histórico de partidas, na ordem em que foram registradas
+    std::vector<Partida> listarPartidas() const;
     
     // Registra uma partida. Valida todos os dados antes de alterar qualquer estatística:
     // se lançar exceção, nenhum time foi alterado e a partida não entra no histórico.

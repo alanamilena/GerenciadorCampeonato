@@ -345,6 +345,36 @@ void testarAcumuloDepoisDeFalhas() {
     verificarTexto("segundo da classificacao", "Vasco", tabela[1].nome());
 }
 
+void testarListarPartidas() {
+    std::cout << "Teste 16: listarPartidas devolve o historico em ordem" << std::endl;
+
+    Campeonato camp = criarCampeonatoComDoisTimes();
+    std::string msg;
+    verificar("campeonato novo nao tem partidas", 0, static_cast<int>(camp.listarPartidas().size()));
+
+    tentarRegistrar(camp, "Flamengo", "Vasco", 2, 1, 1, 0, 2, 1, msg);        // valida
+    tentarRegistrar(camp, "Flamengo", "Vasco", -1, 0, 0, 0, 0, 0, msg);       // falha: fora do historico
+    tentarRegistrar(camp, "Flamengo", "Santos", 1, 0, 0, 0, 0, 0, msg);       // falha: fora do historico
+    tentarRegistrar(camp, "  Vasco ", "Flamengo", 0, 0, 3, 1, 0, 2, msg);     // valida (nomes cortados)
+
+    std::vector<Partida> historico = camp.listarPartidas();
+    verificar("so as 2 partidas validas estao no historico", 2, static_cast<int>(historico.size()));
+
+    verificarTexto("1a partida: casa", "Flamengo", historico[0].casa());
+    verificarTexto("1a partida: visitante", "Vasco", historico[0].visitante());
+    verificar("1a partida: gols da casa", 2, historico[0].golsCasa());
+    verificar("1a partida: gols do visitante", 1, historico[0].golsVisitante());
+    verificar("1a partida: amarelos da casa", 1, historico[0].amarelosCasa());
+    verificar("1a partida: vermelhos da casa", 0, historico[0].vermelhosCasa());
+    verificar("1a partida: amarelos do visitante", 2, historico[0].amarelosVisitante());
+    verificar("1a partida: vermelhos do visitante", 1, historico[0].vermelhosVisitante());
+
+    verificarTexto("2a partida: casa (sem espacos)", "Vasco", historico[1].casa());
+    verificarTexto("2a partida: visitante", "Flamengo", historico[1].visitante());
+    verificar("2a partida: amarelos da casa", 3, historico[1].amarelosCasa());
+    verificar("2a partida: vermelhos do visitante", 2, historico[1].vermelhosVisitante());
+}
+
 int main() {
     std::cout << "=== Testes da classe Campeonato ===" << std::endl << std::endl;
 
@@ -377,6 +407,8 @@ int main() {
     testarOrdemDasVerificacoes();
     std::cout << std::endl;
     testarAcumuloDepoisDeFalhas();
+    std::cout << std::endl;
+    testarListarPartidas();
 
     std::cout << std::endl << "Falhas: " << falhas << std::endl;
     return falhas == 0 ? 0 : 1;

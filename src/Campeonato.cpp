@@ -50,6 +50,15 @@ std::vector<std::string> Campeonato::listarTimes() const {
     return lista;
 }
 
+std::vector<Partida> Campeonato::listarPartidas() const {
+    std::vector<Partida> historico;
+    // a list guarda as partidas na ordem em que foram registradas
+    for (std::list<Partida>::const_iterator it = partidas.begin(); it != partidas.end(); ++it) {
+        historico.push_back(*it); // copia cada Partida para o vector
+    }
+    return historico;
+}
+
 void Campeonato::registrarPartida(const std::string& casa, const std::string& visitante,
                                   int golsCasa, int golsVisitante,
                                   int amarelosCasa, int vermelhosCasa,
