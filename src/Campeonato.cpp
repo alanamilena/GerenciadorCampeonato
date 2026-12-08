@@ -87,16 +87,15 @@ void Campeonato::registrarPartida(const std::string& casa, const std::string& vi
         throw std::invalid_argument("Uma partida nao pode ser entre o mesmo time.");
     }
 
-    // Só chega aqui se todas as validações passaram: agora sim altera as estatísticas.
-    // O time da casa marca golsCasa e sofre golsVisitante; o visitante é o inverso.
-    itCasa->second.atualizar(golsCasa, golsVisitante, amarelosCasa, vermelhosCasa);
-    itVisitante->second.atualizar(golsVisitante, golsCasa, amarelosVisitante, vermelhosVisitante);
-
-    // Guarda o confronto no histórico.
+    // Primeiro guarda o confronto no histórico.
     partidas.push_back(Partida(casaCortada, visitanteCortado,
                                golsCasa, golsVisitante,
                                amarelosCasa, vermelhosCasa,
                                amarelosVisitante, vermelhosVisitante));
+
+    // Depois atualiza as estatísticas.
+    itCasa->second.atualizar(golsCasa, golsVisitante, amarelosCasa, vermelhosCasa);
+    itVisitante->second.atualizar(golsVisitante, golsCasa, amarelosVisitante, vermelhosVisitante);
 }
 
 bool Campeonato::vazio() const {
