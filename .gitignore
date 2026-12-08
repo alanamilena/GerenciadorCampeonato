@@ -5,3 +5,9 @@ testes_time_partida.exe
 *.o
 *.db
 .DS_Store
+testes_arquivo
+testes_arquivo.exe
+testes_campeonato
+testes_campeonato.exe
+campeonato.txt
+campeonato_backup.txt

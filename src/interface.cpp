@@ -1,4 +1,5 @@
 #include "interface.hpp"
+#include "ArquivoCampeonato.hpp"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -100,7 +101,27 @@ bool lerInteiro(int& valor) {
     return true;
 }
 
-void executar(Campeonato& camp) {
+void executar(Campeonato& camp, const ArquivoCampeonato& arquivo) {
+    bool podeSalvar = true;
+
+    try {
+        if (arquivo.existe()) {
+            camp = arquivo.carregar();
+            std::cout << "OK: Campeonato carregado com sucesso!" << std::endl;
+        } else {
+            std::cout << "AVISO: Arquivo nao encontrado. Iniciando campeonato vazio."
+                      << std::endl;
+        }
+    } catch (const std::invalid_argument& e) {
+        std::cout << "ERRO ao carregar campeonato: " << e.what() << std::endl;
+        podeSalvar = false;
+    } catch (const std::runtime_error& e) {
+        std::cout << "ERRO ao acessar arquivo: " << e.what() << std::endl;
+        podeSalvar = false;
+    }
+
+    std::cout << std::endl;
+
     int opcao = 0;
     while (true) {
         std::cout << "=== MENU CAMPEONATO ===" << std::endl;
@@ -111,8 +132,7 @@ void executar(Campeonato& camp) {
         std::cout << "5. Buscar time" << std::endl;
         std::cout << "6. Sair" << std::endl;
         std::cout << "Escolha uma opcao: ";
-        std::cout.flush();
-        
+        std::cout.flush(); 
         if (!lerInteiro(opcao)) {
             // Se a leitura falhou porque a entrada acabou (EOF), não é erro
             // do usuário: encerra o programa igual à opção 6.
@@ -204,6 +224,15 @@ void executar(Campeonato& camp) {
             // Opcao valida em formato, mas fora do intervalo
             std::cout << "ERRO: Opcao invalida. Digite um numero entre 1 e 6." << std::endl;
             std::cout << std::endl;
+        }
+    }
+
+    if (podeSalvar) {
+        try {
+            arquivo.salvar(camp);
+            std::cout << "OK: Campeonato salvo com sucesso!" << std::endl;
+        } catch (const std::runtime_error& e) {
+            std::cout << "ERRO ao salvar campeonato: " << e.what() << std::endl;
         }
     }
 }
