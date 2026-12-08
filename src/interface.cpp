@@ -17,11 +17,15 @@ static void registrarPartidaMenu(Campeonato& camp) {
 
     std::cout << "Time da casa: ";
     std::cout.flush();
-    std::getline(std::cin, casa);
+    if (!std::getline(std::cin, casa)) {
+        return;
+    }
 
     std::cout << "Time visitante: ";
     std::cout.flush();
-    std::getline(std::cin, visitante);
+    if (!std::getline(std::cin, visitante)) {
+        return;
+    }
 
     const char* rotulos[6] = {
         "Gols do time da casa: ",
@@ -33,15 +37,19 @@ static void registrarPartidaMenu(Campeonato& camp) {
     };
     int valores[6] = {0, 0, 0, 0, 0, 0};
     bool formatoOk = true;
-
     for (int i = 0; i < 6; ++i) {
         std::cout << rotulos[i];
         std::cout.flush();
         int valor = 0;
+
         if (!lerInteiro(valor)) {
+            if (!std::cin) {
+                return;
+            }
             formatoOk = false; // texto no lugar de número: marca erro...
         }
-        valores[i] = valor;    // ...mas segue lendo os 6 números até o fim.
+
+        valores[i] = valor; // ...mas segue lendo os 6 números até o fim.
     }
 
     if (!formatoOk) {
